@@ -488,6 +488,40 @@ namespace PdfTool
             }
 
 
+
+            // 中英文切換選單
+            ComboBox langBox = new ComboBox();
+            langBox.Items.AddRange(new object[]{"中文","English"});
+            langBox.SelectedIndex = 0;
+            langBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            langBox.Location = new Point(1100,26); langBox.Size = new Size(140,36);
+            langBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            langBox.Font = new Font("Microsoft JhengHei UI",13F);
+            Controls.Add(langBox); langBox.BringToFront();
+            Dictionary<string,string> zh2en = new Dictionary<string,string>{
+                {"檔案清單","Files"},{"頁面編排（縮圖）","Pages (Thumbnails)"},{"壓縮","Compress"},{"PDF 轉 JPG","PDF to JPG"},{"MP3 分割合併","MP3 Split/Merge"},
+                {"加入 PDF","Add PDF"},{"移除選取","Remove"},{"上移","Move Up"},{"下移","Move Down"},{"合併 PDF","Merge PDF"},{"Mix 混合","Mix"},{"分割單頁","Split Pages"},{"抽取頁碼","Extract Pages"},{"旋轉 90°","Rotate 90°"},{"清空清單","Clear List"},
+                {"載入選取檔案頁面","Load Pages"},{"加入 PDF 頁面","Add PDF Pages"},{"刪除選取頁","Delete Page"},{"旋轉選取頁","Rotate Page"},{"頁面上移","Page Up"},{"頁面下移","Page Down"},{"輸出編排 PDF","Export PDF"},
+                {"壓縮圖片","Compress Image"},{"壓縮影片","Compress Video"},{"壓縮 PDF 檔","Compress PDF"},{"添加文檔","Add Files"},{"添加資料夾","Add Folder"},{"清空列表","Clear List"},{"瀏覽","Browse"},
+                {"添加 PDF","Add PDF"},{"轉成 JPG","Convert to JPG"},{"加入 MP3","Add MP3"},{"清除","Clear"},{"MP3 分割","Split MP3"},{"MP3 合併","Merge MP3"},
+                {"拖放 PDF 到視窗即可加入；雙擊檔案開啟頁面編排。合併依清單順序，Mix 交錯穿插前兩個檔案。","Drop PDFs here to add; double-click a file to arrange pages. Merge follows list order; Mix interleaves the first two files."},{"抽取頁碼（例 1-3,5）：","Extract pages (e.g. 1-3,5):"},{"Mix 第二份倒序（背面掃描）","Mix: reverse 2nd file (back sides)"},{"拖拉縮圖調整順序；可刪除頁、旋轉單頁、加入其他 PDF 頁面，排好輸出新 PDF。","Drag thumbnails to reorder; delete, rotate, or insert pages, then export a new PDF."},{"拖放或點擊添加文檔（目前：壓縮 PDF 檔）","Drop or click to add files (current: Compress PDF)"},{"壓縮強度：","Compression strength:"},{"50% 中等質量","50% Medium quality"},{"輸出格式：","Output format:"},{"保持原格式","Keep original"},{"保存至：","Save to:"},{"原目錄","Original folder"},{"自訂","Custom"},{"拖放 PDF 進來，每一頁轉成一張 JPG，檔名為 原檔名_第N頁.jpg。","Drop PDFs here; each page becomes one JPG named file_pageN.jpg."},{"解析度 DPI：","Resolution DPI:"},{"輸出：","Output:"},{"拖放 MP3 進來。分割：選一個檔案填開始/結束時間；合併：依清單順序合併全部。框架切割不重新編碼，音質不變。","Drop MP3 files. Split: select one file and set start/end. Merge: join all in list order. Frame-cutting, no re-encode."},{"開始分割：","Split start:"},{"結束分割：","Split end:"},{"點波形設定開始時間，Shift+點設定結束時間。","Click waveform to set start, Shift+click to set end."},{"PDF 分割／合併工具","PDF Split / Merge Tool"},{"把 PDF 拖進來，或按「加入 PDF」開始。","Drop PDFs here, or click Add PDF to start."},{"▶ 播放","▶ Play"},{"⏸ 暫停","⏸ Pause"},{"⏹ 停止","⏹ Stop"},{"顯示波形","Waveform"}
+            };
+            Dictionary<Control,string> origText = new Dictionary<Control,string>();
+            Action<Control> collect = null;
+            collect = delegate(Control parent){
+                foreach(Control c in parent.Controls){ if(c==langBox) continue; origText[c]=c.Text; collect(c); }
+            };
+            collect(this);
+            langBox.SelectedIndexChanged += delegate{
+                bool en = langBox.SelectedIndex==1;
+                foreach(KeyValuePair<Control,string> kv in origText){
+                    string t=kv.Value;
+                    if(en && zh2en.ContainsKey(t)) kv.Key.Text=zh2en[t];
+                    else kv.Key.Text=t;
+                }
+                Text = en ? "PDF Split / Merge Tool" : "PDF 分割／合併工具"; UpdateStatus(en ? "Drop PDFs here, or click Add PDF to start." : "把 PDF 拖進來，或按「加入 PDF」開始。");
+            };
+
             statusLabel = new Label();
             statusLabel.Location = new Point(20,816); statusLabel.Size = new Size(1240,40);
             statusLabel.ForeColor = Color.FromArgb(0,90,160);
@@ -559,7 +593,21 @@ namespace PdfTool
             return b;
         }
 
-        private void UpdateStatus(string msg){ statusLabel.Text = msg + "　清單 " + fileList.Items.Count + " 個 PDF，編排 " + pages.Count + " 頁。"; }
+        private bool IsEnglish(){ foreach(Control c in Controls){ ComboBox cb=c as ComboBox; if(cb!=null && cb.Items.Count==2 && cb.Items[1].ToString()=="English") return cb.SelectedIndex==1; } return false; }
+        private void UpdateStatus(string msg){
+            Dictionary<string,string> m = new Dictionary<string,string>{
+                {"把 PDF 拖進來，或按「加入 PDF」開始。","Drop PDFs here, or click Add PDF to start."},
+                {"已加入。","Added."},{"完成。","Done."},{"頁面編排已更新。","Page arrangement updated."},
+                {"壓縮完成。","Compression done."},{"PDF 轉 JPG 完成。","PDF to JPG done."},
+                {"壓縮處理中，請稍候，大檔案需要一些時間…","Compressing, please wait, large files take time..."}
+            };
+            if(IsEnglish()){
+                if(m.ContainsKey(msg)) msg=m[msg];
+                statusLabel.Text = msg + "  List: " + fileList.Items.Count + " PDF(s), arranged " + pages.Count + " page(s).";
+            } else {
+                statusLabel.Text = msg + "　清單 " + fileList.Items.Count + " 個 PDF，編排 " + pages.Count + " 頁。";
+            }
+        }
         private void AddFiles(string[] files){ foreach(string f in files) if(f.ToLower().EndsWith(".pdf") && !fileList.Items.Contains(f)) fileList.Items.Add(f); UpdateStatus("已加入。"); }
 
         private void OnButton(int idx)
