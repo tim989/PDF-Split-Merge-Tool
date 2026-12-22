@@ -23,9 +23,8 @@ jobs:
           nuget install PDFsharp -Version 1.50.5147 -OutputDirectory packages -NonInteractive
           nuget install PdfiumViewer -Version 2.13.0 -OutputDirectory packages -NonInteractive
           nuget install PdfiumViewer.Native.x86.v8-xfa -Version 2018.4.8.256 -OutputDirectory packages -NonInteractive
-          Copy-Item "packages/PDFsharp.1.50.5147/lib/net20/PdfSharp.dll" .
-          Copy-Item "packages/PdfiumViewer.2.13.0/lib/net20/PdfiumViewer.dll" .
-          Copy-Item "packages/PdfiumViewer.Native.x86.v8-xfa.2018.4.8.256/Build/x86/pdfium.dll" .
+          Get-ChildItem packages -Recurse -Include PdfSharp.dll,PdfiumViewer.dll,pdfium.dll | ForEach-Object { Copy-Item $_.FullName . -Force }
+          Get-ChildItem *.dll
 
       - name: Build Release x86
         shell: pwsh
