@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Download third-party libraries (exact versions used locally)
+        shell: pwsh
+        run: |
+          nuget install PDFsharp -Version 1.50.5147 -OutputDirectory packages -NonInteractive
+          nuget install PdfiumViewer -Version 2.13.0 -OutputDirectory packages -NonInteractive
+          nuget install PdfiumViewer.Native.x86.v8-xfa -Version 2018.4.8.256 -OutputDirectory packages -NonInteractive
+          Copy-Item "packages/PDFsharp.1.50.5147/lib/net20/PdfSharp.dll" .
+          Copy-Item "packages/PdfiumViewer.2.13.0/lib/net20/PdfiumViewer.dll" .
+          Copy-Item "packages/PdfiumViewer.Native.x86.v8-xfa.2018.4.8.256/Build/x86/pdfium.dll" .
+
+      - name: Build Release x86
+        shell: pwsh
+        run: msbuild "PDF分割合併工具.csproj" /p:Configuration=Release /p:Platform=x86 /restore:false
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-Split-Merge-Tool
+          path: |
+            bin/Release/*.exe
+            bin/Release/PdfSharp.dll
+            bin/Release/PdfiumViewer.dll
+            bin/Release/pdfium.dll
